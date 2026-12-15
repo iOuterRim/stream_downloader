@@ -1,45 +1,48 @@
 import subprocess
 import argparse
 import sys
+import time # Import the time module for timing operations
 
 def download_stream(input_url: str, output_file: str):
     """
     Executes the ffmpeg command to download an M3U8 stream and copy the video codec.
 
-    ( script code courtesy of gemma-4-e2b )
-
     Args:
         input_url (str): The URL of the M3U8 playlist to download.
         output_file (str): The desired name for the output MP4 file.
     """
-    print(f"--- Starting download process ---")
+    print(f"\n--- Starting download process ---")
     print(f"Input URL: {input_url}")
     print(f"Output File: {output_file}")
 
     # 1. Construct the ffmpeg command as a list of arguments
-    # Note: We use the '-i' (input), '-codec copy', and the output file name.
     command = [
         "ffmpeg",
-        "-i", input_url,          # Specify the input stream (M3U8 link)
-        "-codec", "copy",         # Tell ffmpeg to copy the streams without re-encoding
-        output_file               # Specify the output file name
+        "-i", input_url,         # Specify the input stream (M3U8 link)
+        "-codec", "copy",        # Tell ffmpeg to copy the streams without re-encoding
+        output_file              # Specify the output file name
     ]
 
+    start_time = time.time() # Record the start time for tracking duration
+
     try:
+        print("🚀 Running FFmpeg command... This may take a long time.")
+        
         # 2. Execute the command
-        # check=True raises a CalledProcessError if the command returns a non-zero exit code (i.e., fails)
         result = subprocess.run(
             command, 
-            check=True, 
+            check=True,                  # Raise an error if the command fails
             stdout=subprocess.PIPE, 
             stderr=subprocess.PIPE,
             text=True
         )
 
+        end_time = time.time()
+        duration = end_time - start_time
+        
         print("\n✅ FFmpeg executed successfully!")
-        # Optional: Print the output from ffmpeg (useful for debugging)
-        # print("\n--- FFmpeg Output ---")
-        # print(result.stdout)
+        print(f"⏱️ Download completed in: {duration:.2f} seconds.")
+
 
     except FileNotFoundError:
         print("\n❌ ERROR: 'ffmpeg' command not found.", file=sys.stderr)
