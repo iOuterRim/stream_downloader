@@ -1,89 +1,97 @@
 import subprocess
-import argparse
 import sys
-import time # Import the time module for timing operations
+import time
 
-def download_stream(input_url: str, output_file: str):
+def download_stream(stream_url: str, output_file: str = "file.mp4") -> int:
     """
-    Executes the ffmpeg command to download an M3U8 stream and copy the video codec.
-
-    Args:
-        input_url (str): The URL of the M3U8 playlist to download.
-        output_file (str): The desired name for the output MP4 file.
+    Executes the ffmpeg command and monitors its stderr stream in real-time 
+    to display progress directly to the console.
     """
-    print(f"\n--- Starting download process ---")
-    print(f"Input URL: {input_url}")
-    print(f"Output File: {output_file}")
-
-    # 1. Construct the ffmpeg command as a list of arguments
-    command = [
+    cmd = [
         "ffmpeg",
-        "-i", input_url,         # Specify the input stream (M3U8 link)
-        "-codec", "copy",        # Tell ffmpeg to copy the streams without re-encoding
-        output_file              # Specify the output file name
+        "-i",
+        stream_url,
+        "-loglevel",
+        "error",         # Suppress normal ffmpeg messages
+        "-stats",         # Crucial: request statistics output
+        "-codec",
+        "copy",
+        output_file,
     ]
 
-    start_time = time.time() # Record the start time for tracking duration
+    print("="*50)
+    print(f"🚀 Starting Real-Time Download for: {stream_url}")
+    print("="*50)
+
+
+    process = None
+    buffer = []
+    start_time = time.time()
 
     try:
-        print("🚀 Running FFmpeg command... This may take a long time.")
-        
-        # 2. Execute the command
-        result = subprocess.run(
-            command, 
-            check=True,                  # Raise an error if the command fails
-            stdout=subprocess.PIPE, 
-            stderr=subprocess.PIPE,
-            text=True
+        # Start the ffmpeg process
+        process = subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE, # We capture stderr for monitoring
+            text=True,              # Read as text (easier parsing)
+            bufsize=1               # Read byte by byte or small chunks
         )
 
-        end_time = time.time()
-        duration = end_time - start_time
+        print("⏳ Monitoring stream stats...")
         
-        print("\n✅ FFmpeg executed successfully!")
-        print(f"⏱️ Download completed in: {duration:.2f} seconds.")
+        while process.poll() is None:
+            # Read a line from stderr
+            line = process.stderr.readline()
+            
+            if not line:
+                continue  # Wait for more data if the pipe is empty
+            
+            # Process the received line
+            line = line.strip()
+            if line:
+                # Overwrite the current console line for live progress using \r
+                # We print a fixed-width string to ensure the line is completely overwritten
+                print(f"\r{line:<100}", end="", flush=True)
 
-
+    except KeyboardInterrupt:
+        print("\n\n🛑 Download interrupted by user (Ctrl+C). Terminating ffmpeg...")
+        process.terminate()
+        process.wait()
+        return 1 # Return failure code
     except FileNotFoundError:
-        print("\n❌ ERROR: 'ffmpeg' command not found.", file=sys.stderr)
+        print("\n❌ FATAL ERROR: 'ffmpeg' command not found.", file=sys.stderr)
         print("Please ensure that ffmpeg is installed and accessible in your system's PATH.", file=sys.stderr)
-        sys.exit(1)
-    except subprocess.CalledProcessError as e:
-        print("\n❌ ERROR: FFmpeg failed to execute.", file=sys.stderr)
-        print("Command failed with exit code:", e.returncode, file=sys.stderr)
-        # Print the error output from ffmpeg for detailed debugging
-        print("\n--- FFmpeg Error Output ---", file=sys.stderr)
-        print(e.stderr, file=sys.stderr)
-        sys.exit(1)
+        return 1
     except Exception as e:
-        print(f"\n❌ An unexpected error occurred: {e}", file=sys.stderr)
-        sys.exit(1)
+        print(f"\n❌ An unexpected error occurred during monitoring: {e}", file=sys.stderr)
+        if process and process.poll() is None:
+             process.terminate()
+        return 1
 
 
-def main():
-    """Main function to handle command-line argument parsing."""
-    parser = argparse.ArgumentParser(
-        description="Download an M3U8 stream using ffmpeg and copy the codec.",
-        formatter_class=argparse.RawTextHelpFormatter
-    )
+    # --- Final Output ---
+    end_time = time.time()
+    duration = end_time - start_time
 
-    # Define required positional arguments
-    parser.add_argument(
-        "input_url", 
-        type=str, 
-        help="The URL of the M3U8 playlist to download (e.g., http://example.com/chunklist.m3u8)"
-    )
-    parser.add_argument(
-        "output_file", 
-        type=str, 
-        help="The desired name for the output MP4 file (e.g., video.mp4)"
-    )
+    # Print a final newline after the process finishes to ensure subsequent output appears correctly
+    print("\n" + "="*50)
+    print("✅ Real-Time Download Completed!")
+    print(f"⏱️ Total execution time: {duration:.2f} seconds.")
+    print("="*50)
 
-    args = parser.parse_args()
-
-    # Call the core function with the parsed arguments
-    download_stream(args.input_url, args.output_file)
+    return process.wait()
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) < 3:
+        print("Usage: python stream_downloader_stats.py <stream_url> <output_file>")
+        print("\nExample: python script_name.py https://.../manifest.m3u8 output.mp4")
+        sys.exit(1)
+
+    url = sys.argv[1]
+    out = sys.argv[2]
+    
+    # Run the download function
+    exit_code = download_stream(url, out)
+    sys.exit(exit_code)

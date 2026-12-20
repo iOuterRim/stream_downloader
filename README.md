@@ -1,6 +1,6 @@
 # 🎬 Stream Downloader using Python & FFmpeg
 
-The Python script **stream_downloader.py** automates the process of downloading video streams from M3U8 playlists using the powerful external tool, **FFmpeg**. It is designed to efficiently fetch stream segments and copy the video codec without unnecessary re-encoding, saving time and disk space. **stream_downloader_stats.py** is an enhanced version to **stream_downloader.py** showing stats during stream download.
+The Python script **stream_downloader.py** automates the process of downloading video streams from M3U8 playlists using the powerful external tool, **FFmpeg** showing stats during download. It is designed to efficiently fetch stream segments and copy the video codec without unnecessary re-encoding, saving time and disk space. **stream_downloader_legacy.py** is a much more simpler version of **stream_downloader.py** without showing stats during stream ownload.
 
 ## ✨ Features
 
@@ -27,7 +27,7 @@ Before running this script, you must have **FFmpeg** installed and accessible in
     ```bash
     brew install ffmpeg
     ```
-*   **Windows:** Download the official binaries and ensure the location of `ffmpeg.exe` is added to your system's Environment Variables PATH.
+*   **Windows:** Download the official binaries and ensure the location of `ffmpeg.exe` is added to your system's Environment Variables PATH https://ffmpeg.org/download.html)
 
 ## 🚀 Usage
 
@@ -37,10 +37,6 @@ The script requires exactly two positional arguments: the input M3U8 URL and the
 
 ```bash
 python stream_downloader.py <INPUT_URL> <OUTPUT_FILE>
-```
-stream_downloader_stats.py additionally shows stats during download
-```bash
-python stream_downloader_stats.py <INPUT_URL> <OUTPUT_FILE>
 ```
 
 ### Parameters
@@ -56,10 +52,6 @@ To download a stream and save it as `movie.mp4`:
 
 ```bash
 python stream_downloader.py "http://example.com/chunklist.m3u8" movie.mp4
-```
-or
-```bash
-python stream_downloader_stats.py "http://example.com/chunklist.m3u8" movie.mp4
 ```
 
 ## ⚙️ How It Works (The FFmpeg Command)
