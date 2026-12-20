@@ -59,7 +59,7 @@ python stream_downloader.py "http://example.com/chunklist.m3u8" movie.mp4
 The script constructs the following command internally:
 
 ```bash
-ffmpeg -i "INPUT_URL" -codec copy "OUTPUT_FILE"
+ffmpeg -i "INPUT_URL" -loglevel error -stats -codec copy "OUTPUT_FILE"
 ```
 
 This tells FFmpeg to read the stream from the input URL and simply copy the existing video and audio streams into the specified output file without performing any computationally expensive re-encoding.
